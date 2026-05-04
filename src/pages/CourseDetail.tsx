@@ -387,7 +387,10 @@ function CourseDetailContent({ course }: { course: Course }) {
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label>
                 <select
                   value={moduleForm.status}
-                  onChange={e => setModuleForm(f => ({ ...f, status: e.target.value as Status }))}
+                  onChange={e => {
+                    const status = e.target.value as Status
+                    setModuleForm(f => ({ ...f, status, progress: status === 'done' ? 100 : f.progress }))
+                  }}
                   className="w-full px-3 py-2 text-sm bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white"
                 >
                   <option value="not-started">Not Started</option>

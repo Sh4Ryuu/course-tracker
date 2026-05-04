@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Trash2, Upload, Download, Search, Tag, ChevronRight } from 'lucide-react'
+import { Plus, Trash2, Upload, Download, Search, Tag, ChevronRight, X } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import Modal from '../components/Modal'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -34,6 +34,7 @@ export default function Dashboard() {
   const [editing, setEditing] = useState<Course | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [form, setForm] = useState<CourseFormData>(defaultForm)
+  const [importWarning, setImportWarning] = useState<string | null>(null)
 
   const filtered = courses.filter(c =>
     c.title.toLowerCase().includes(search.toLowerCase()) ||
@@ -81,8 +82,21 @@ export default function Dashboard() {
     const reader = new FileReader()
     reader.onload = ev => {
       try {
-        const data = JSON.parse(ev.target?.result as string) as Course
-        importCourse(data)
+        const data = JSON.parse(ev.target?.result as string)
+        const incoming: Course[] = Array.isArray(data) ? data : [data]
+        const existingTitles = new Set(courses.map(c => c.title.toLowerCase().trim()))
+
+        const toImport = incoming.filter(c => !existingTitles.has(c.title.toLowerCase().trim()))
+        const duplicates = incoming.filter(c => existingTitles.has(c.title.toLowerCase().trim()))
+
+        toImport.forEach(c => importCourse(c))
+
+        if (duplicates.length > 0) {
+          const names = duplicates.map(c => `"${c.title}"`).join(', ')
+          setImportWarning(
+            `${duplicates.length} course${duplicates.length > 1 ? 's' : ''} already exist and ${duplicates.length > 1 ? 'were' : 'was'} skipped: ${names}`
+          )
+        }
       } catch {
         alert('Invalid course file.')
       }
@@ -138,6 +152,15 @@ export default function Dashboard() {
           className="w-full pl-9 pr-4 py-2.5 text-sm bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 text-gray-900 dark:text-white placeholder-gray-400"
         />
       </div>
+
+      {importWarning && (
+        <div className="flex items-start justify-between gap-3 mb-5 px-4 py-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg text-sm text-amber-800 dark:text-amber-300">
+          <span>{importWarning}</span>
+          <button onClick={() => setImportWarning(null)} className="shrink-0 text-amber-500 hover:text-amber-700 dark:hover:text-amber-200 transition-colors">
+            <X size={15} />
+          </button>
+        </div>
+      )}
 
       {filtered.length === 0 && (
         <div className="text-center py-20 text-gray-400 dark:text-gray-500">

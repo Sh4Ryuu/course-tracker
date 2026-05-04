@@ -103,7 +103,10 @@ function ModuleDetailContent({ course, module }: { course: Course; module: Modul
                 <p className="text-xs text-gray-400 dark:text-gray-500 mb-0.5">Status</p>
                 <select
                   value={module.status}
-                  onChange={e => updateModule(course.id, module.id, { status: e.target.value as Status })}
+                  onChange={e => {
+                    const status = e.target.value as Status
+                    updateModule(course.id, module.id, status === 'done' ? { status, progress: 100 } : { status })
+                  }}
                   className="text-xs bg-transparent border-none text-gray-700 dark:text-gray-300 focus:outline-none cursor-pointer font-medium"
                 >
                   <option value="not-started">Not Started</option>
